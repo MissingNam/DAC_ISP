@@ -19,7 +19,7 @@ Idx Name          Size      VMA       LMA       File off  Algn
                   CONTENTS, READONLY, DEBUGGING
   7 .debug_abbrev 0000073f  00000000  00000000  0000134d  2**0
                   CONTENTS, READONLY, DEBUGGING
-  8 .debug_line   0000061e  00000000  00000000  00001a8c  2**0
+  8 .debug_line   0000061f  00000000  00000000  00001a8c  2**0
                   CONTENTS, READONLY, DEBUGGING
   9 .debug_frame  00000130  00000000  00000000  000020ac  2**2
                   CONTENTS, READONLY, DEBUGGING
@@ -320,11 +320,11 @@ void SPI_MasterTransmit(char cData)
  206:	08 95       	ret
 
 00000208 <__vector_11>:
-			dacOutput(computeSample());
 		}
     }
 }
 
+// Determiar inicio de calculo y posicion de onda
 ISR(TIMER1_COMPA_vect){
  208:	1f 92       	push	r1
  20a:	0f 92       	push	r0
@@ -364,6 +364,7 @@ ISR(TIMER1_COMPA_vect){
 
 00000254 <setUP>:
 
+// Establecer pines de seleccion Pull-Up
 void setUP(){
 	// Pines Selectores de modos
 	pinMode('D',0,INPUT);
@@ -400,6 +401,7 @@ void setUP(){
 0000028c <checkMode>:
 }
 
+// Verificiar seleccion actual
 void checkMode(){
  28c:	1f 93       	push	r17
  28e:	cf 93       	push	r28
@@ -460,6 +462,7 @@ void checkMode(){
 
 000002ee <dacOutput>:
 
+// Enviar valor digital a DAC por SPI
 void dacOutput(uint16_t value){
  2ee:	cf 93       	push	r28
  2f0:	c8 2f       	mov	r28, r24
@@ -491,6 +494,7 @@ void dacOutput(uint16_t value){
 
 00000318 <initTimer1>:
 
+// Incializar Timer 1 como comparador
 void initTimer1(void){
 	TCCR1A = 0;
  318:	10 92 80 00 	sts	0x0080, r1	; 0x800080 <__TEXT_REGION_LENGTH__+0x7f8080>
@@ -502,7 +506,7 @@ void initTimer1(void){
  324:	90 e0       	ldi	r25, 0x00	; 0
  326:	90 93 89 00 	sts	0x0089, r25	; 0x800089 <__TEXT_REGION_LENGTH__+0x7f8089>
  32a:	80 93 88 00 	sts	0x0088, r24	; 0x800088 <__TEXT_REGION_LENGTH__+0x7f8088>
-	TIMSK1 = (1 << OCIE1A);                        // Habilitar interrupción
+	TIMSK1 = (1 << OCIE1A); // Habilitar interrupción
  32e:	82 e0       	ldi	r24, 0x02	; 2
  330:	80 93 6f 00 	sts	0x006F, r24	; 0x80006f <__TEXT_REGION_LENGTH__+0x7f806f>
  334:	08 95       	ret
@@ -510,6 +514,7 @@ void initTimer1(void){
 00000336 <computeSample>:
 }
 
+// Generar funciones
 uint16_t computeSample(void){
 	uint16_t idx = counter;  
  336:	40 91 03 03 	lds	r20, 0x0303	; 0x800303 <counter>
@@ -528,9 +533,8 @@ uint16_t computeSample(void){
  352:	84 30       	cpi	r24, 0x04	; 4
  354:	09 f0       	breq	.+2      	; 0x358 <computeSample+0x22>
  356:	41 c0       	rjmp	.+130    	; 0x3da <computeSample+0xa4>
-		
-		case SENOIDAL:
-		return sineTable[idx];
+		case SENOIDAL: // Regresar onda senoidal
+			return sineTable[idx];
  358:	44 0f       	add	r20, r20
  35a:	55 1f       	adc	r21, r21
  35c:	fa 01       	movw	r30, r20
@@ -540,8 +544,8 @@ uint16_t computeSample(void){
  364:	91 81       	ldd	r25, Z+1	; 0x01
  366:	08 95       	ret
 		
-		case CUADRADA:
-		return (idx < LUT_SIZE / 2) ? DAC_MAX : DAC_MIN;
+		case CUADRADA: // Regresar onda cuadrada
+			return (idx < LUT_SIZE / 2) ? DAC_MAX : DAC_MIN;
  368:	40 38       	cpi	r20, 0x80	; 128
  36a:	51 05       	cpc	r21, r1
  36c:	c8 f5       	brcc	.+114    	; 0x3e0 <computeSample+0xaa>
@@ -549,7 +553,7 @@ uint16_t computeSample(void){
  370:	9f e0       	ldi	r25, 0x0F	; 15
  372:	08 95       	ret
 
-		case TRIANGULAR:
+		case TRIANGULAR: // Regresar onda triangular
 			if (idx < LUT_SIZE / 2){
  374:	40 38       	cpi	r20, 0x80	; 128
  376:	51 05       	cpc	r21, r1
@@ -586,8 +590,8 @@ uint16_t computeSample(void){
  3b2:	08 95       	ret
 			}
 		
-		case SIERRA:
-		return (uint16_t)(idx * DAC_MAX / (LUT_SIZE - 1));
+		case SIERRA: // Regresar onda de diente de sierra
+			return (uint16_t)(idx * DAC_MAX / (LUT_SIZE - 1));
  3b4:	8f ef       	ldi	r24, 0xFF	; 255
  3b6:	9f e0       	ldi	r25, 0x0F	; 15
  3b8:	48 9f       	mul	r20, r24
@@ -608,31 +612,31 @@ uint16_t computeSample(void){
  3d8:	08 95       	ret
 
 		default:
-		return DAC_MIN;
+			return DAC_MIN;
  3da:	80 e0       	ldi	r24, 0x00	; 0
  3dc:	90 e0       	ldi	r25, 0x00	; 0
  3de:	08 95       	ret
+	switch (modeFlag){
+		case SENOIDAL: // Regresar onda senoidal
+			return sineTable[idx];
 		
-		case SENOIDAL:
-		return sineTable[idx];
-		
-		case CUADRADA:
-		return (idx < LUT_SIZE / 2) ? DAC_MAX : DAC_MIN;
+		case CUADRADA: // Regresar onda cuadrada
+			return (idx < LUT_SIZE / 2) ? DAC_MAX : DAC_MIN;
  3e0:	80 e0       	ldi	r24, 0x00	; 0
  3e2:	90 e0       	ldi	r25, 0x00	; 0
-		return (uint16_t)(idx * DAC_MAX / (LUT_SIZE - 1));
+			return (uint16_t)(idx * DAC_MAX / (LUT_SIZE - 1));
 
 		default:
-		return DAC_MIN;
+			return DAC_MIN;
 	}
  3e4:	08 95       	ret
 
 000003e6 <main>:
-void dacOutput(uint16_t value);
 uint16_t computeSample(void);
 
-
+// Ciclo Principal
 int main(void){
+	// Configurar
 	setUP();
  3e6:	0e 94 2a 01 	call	0x254	; 0x254 <setUP>
 	SPI_MasterInit();
@@ -642,7 +646,9 @@ int main(void){
 	sei();
  3f2:	78 94       	sei
     
+	// Ejecutar
     while (1) {
+		// Verificar seleccion
 		checkMode();
  3f4:	0e 94 46 01 	call	0x28c	; 0x28c <checkMode>
 		if(lastFlag != modeFlag){
@@ -658,6 +664,7 @@ int main(void){
  410:	80 93 00 01 	sts	0x0100, r24	; 0x800100 <__DATA_REGION_ORIGIN__>
 		}
 		
+		// Enviar salida de informacion a DAC
 		if(updateDAC){
  414:	80 91 02 03 	lds	r24, 0x0302	; 0x800302 <__data_end>
  418:	88 23       	and	r24, r24
